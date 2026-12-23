@@ -1,0 +1,24 @@
+# front.gfront — a small Glyph Front program.
+#
+# Run `./解释器/可执行程序/glyph front tree 示例/front.gfront` to see the tree it builds.
+
+let buttons = [];
+let i = 1;
+while (i <= 4) {
+  let tone = "일반";
+  if (i == 2) {
+    tone = "강조";
+  }
+  buttons = push(
+    buttons,
+    node("단추", "예 " + str(i), [["동작", "예제:" + str(i)], ["종류", tone]], [])
+  );
+  i = i + 1;
+}
+
+return node(
+  "창",
+  "",
+  [["제목", "Glyph Front 예제"], ["배경", "바탕"]],
+  buttons
+);

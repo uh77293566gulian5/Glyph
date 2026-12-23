@@ -1,0 +1,173 @@
+# browser.gfront — the browser interface, written in Glyph Front.
+#
+# Glyph Front is a procedural front-end language with its own lexer, parser
+# and interpreter (解释器/C语言版/src/front.c).  It is not Glyph source: keywords here
+# are English, expressions are left-associative, and functions may build UI
+# nodes with `node(kind, text, attrs, children)`.
+#
+# Both render targets consume the tree returned by this program:
+#   glyph ui       -> ANSI terminal renderer in 浏览器/C语言版/src/tui.c
+#   glyph browser  -> self-drawn framebuffer renderer in 浏览器/C语言版/src/browser.c
+
+fn label(text, attrs) {
+  return node("라벨", text, attrs, []);
+}
+
+fn branch(kind, attrs, children) {
+  return node(kind, "", attrs, children);
+}
+
+fn key_group(keys) {
+  let cells = [];
+  let i = 0;
+  while (i < len(keys)) {
+    cells = push(cells, node("키", keys[i], [["너비", "6"]], []));
+    i = i + 1;
+  }
+  return branch("행", [["높이", "1"]], cells);
+}
+
+fn symbol_pad() {
+  let rows = [];
+  rows = push(rows, label("▸ 단항", [["높이", "1"], ["글자색", "초록"]]));
+  rows = push(rows, key_group(["수열", "모양", "길이"]));
+  rows = push(rows, key_group(["역순", "합", "절대값"]));
+  rows = push(rows, key_group(["제곱근", "바닥", "올림"]));
+  rows = push(rows, key_group(["부정", "보여", "-"]));
+  rows = push(rows, label("▸ 이항", [["높이", "1"], ["글자색", "초록"]]));
+  rows = push(rows, key_group(["+", "-", "*"]));
+  rows = push(rows, key_group(["/", "%", "**"]));
+  rows = push(rows, key_group(["=", "<>", "@"]));
+  rows = push(rows, key_group(["<", ">", "<="]));
+  rows = push(rows, key_group([">=", ",", "+/"]));
+  rows = push(rows, label("▸ 구조", [["높이", "1"], ["글자색", "초록"]]));
+  rows = push(rows, key_group(["[", "]", "("]));
+  rows = push(rows, key_group([")", "{", "}"]));
+  rows = push(rows, key_group([";", "참", "거짓"]));
+  rows = push(rows, key_group(["없음", "만약", "아니면"]));
+  return branch(
+    "패널",
+    [["너비", "22"], ["제목", "기호판"], ["설명", "삽입"]],
+    [branch("열", [["간격", "0"]], rows)]
+  );
+}
+
+fn example_row() {
+  let row = [label("예", [["너비", "2"], ["글자색", "흐림"]])];
+  let names = ["인사", "벡터", "재귀", "행렬", "접기"];
+  let i = 0;
+  while (i < len(names)) {
+    row = push(
+      row,
+      node("칩", names[i], [["너비", "6"], ["동작", "예제:" + str(i + 1)]], [])
+    );
+    i = i + 1;
+  }
+  return branch("행", [["높이", "1"], ["간격", "1"]], row);
+}
+
+fn action_row() {
+  let labels = ["▸ 실행", "지우기", "도움말", "편집", "종료"];
+  let ids = ["run", "clear", "help", "edit", "quit"];
+  let actions = ["실행", "지우기", "도움말", "편집", "종료"];
+  let widths = ["8", "8", "8", "6", "6"];
+  let row = [];
+  let i = 0;
+  while (i < len(labels)) {
+    let attrs = [
+      ["아이디", ids[i]],
+      ["동작", actions[i]],
+      ["너비", widths[i]]
+    ];
+    row = push(row, node("단추", labels[i], attrs, []));
+    i = i + 1;
+  }
+  return branch("행", [["높이", "1"], ["간격", "1"]], row);
+}
+
+fn title_bar() {
+  return branch(
+    "행",
+    [["높이", "1"], ["배경", "막대"]],
+    [
+      label(" ◈ 글리프 ", [["너비", "12"], ["글자색", "하늘"], ["굵게", "1"]]),
+      label("터미널 브라우저", [["너비", "18"], ["글자색", "흰색"], ["굵게", "1"]]),
+      label("오른쪽에서 왼쪽 배열 언어", [["늘림", "1"], ["글자색", "흐림"]]),
+      label("TUI · ANSI", [["너비", "12"], ["정렬", "오른쪽"], ["글자색", "흐림"]])
+    ]
+  );
+}
+
+fn work_panel() {
+  let editor = branch("편집기", [["늘림", "1"]], []);
+  return branch(
+    "패널",
+    [["늘림", "1"], ["제목", "글리프 / 작업.gph"], ["설명연동", "줄수"]],
+    [editor, example_row(), action_row()]
+  );
+}
+
+fn tape_foot() {
+  return branch(
+    "행",
+    [["높이", "1"]],
+    [
+      label("", [["연동", "실행수"], ["너비", "12"], ["글자색", "흐림"]]),
+      node("여백", "", [], []),
+      label("", [["연동", "경과"], ["너비", "8"], ["정렬", "오른쪽"], ["글자색", "흐림"]])
+    ]
+  );
+}
+
+fn tape_panel() {
+  let tape = branch("테이프", [["늘림", "1"]], []);
+  return branch(
+    "패널",
+    [["너비", "32"], ["제목", "실행 테이프"], ["설명", "표준출력"]],
+    [tape, tape_foot()]
+  );
+}
+
+fn status_bar() {
+  return branch(
+    "행",
+    [["높이", "1"]],
+    [
+      label(" 상태 ", [["너비", "7"], ["글자색", "초록"]]),
+      label("", [["연동", "상태"], ["늘림", "1"], ["글자색", "흐림"]]),
+      label("UTF-8 · ANSI", [["너비", "14"], ["정렬", "오른쪽"], ["글자색", "흐림"]])
+    ]
+  );
+}
+
+fn command_bar() {
+  return branch(
+    "행",
+    [["높이", "1"], ["배경", "막대"]],
+    [
+      label(" 명령> ", [["너비", "7"], ["글자색", "하늘"], ["굵게", "1"]]),
+      label(
+        "실행 · 예 N · 지우기 · 도움말 · 편집(:끝) · 종료",
+        [["늘림", "1"], ["글자색", "흐림"]]
+      )
+    ]
+  );
+}
+
+let address = branch(
+  "주소",
+  [["아이디", "address"], ["높이", "1"], ["동작", "주소"]],
+  []
+);
+
+let body = branch(
+  "행",
+  [["늘림", "1"], ["간격", "1"]],
+  [symbol_pad(), work_panel(), tape_panel()]
+);
+
+return branch(
+  "창",
+  [["제목", "글리프 TUI"], ["배경", "바탕"]],
+  [title_bar(), address, body, status_bar(), command_bar()]
+);
